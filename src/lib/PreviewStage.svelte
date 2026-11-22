@@ -997,6 +997,9 @@
     bottom: calc(100% + var(--space-2));
     left: 0;
     min-width: 160px;
+    /* a small screen: the menu scrolls rather than reaching under the header */
+    max-height: 42dvh;
+    overflow-y: auto;
     margin: 0;
     padding: var(--space-1);
     list-style: none;

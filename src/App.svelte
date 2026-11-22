@@ -768,7 +768,9 @@
     }
     .main {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: 42% minmax(0, 1fr);
+      /* the preview holds the part menu, which opens upwards over it: tall enough for its six
+         entries (about 300 px with the toolbar), else the top ones hide under the header */
+      grid-template-rows: clamp(350px, 46%, 60%) minmax(0, 1fr);
     }
     .preview {
       order: -1;
