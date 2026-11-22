@@ -51,7 +51,9 @@ Next, in this order (owner decides; Phase E only when the owner says so):
 - **Export of a set:** laid on one plate (ADR-0008, update of 22 November 2026).
 - **Phone:** the part menu opens upwards over the preview; the preview has at least 350 px so that all six entries show (iPhone 17 Pro, owner, 22 November 2026; checked only in a narrowed desktop browser).
 
-**Not checked:** a set on one plate and one that needs several plates in Bambu Studio; the colour mapping of the base in Bambu's dialog; stud and hole fit in a test print; the longer label lugs in a test print; a real phone. **Not done:** the version stays 1.2.0 (a bump to 1.3.0 is the owner's call); the Kanzlei's answer on the English privacy statement.
+**Checked by the owner in a test print (22 November 2026):** a 6 mm stud in a 6.1 mm hole fits very well (hole = stud + 0.1 mm).
+
+**Not checked:** a set on one plate and one that needs several plates in Bambu Studio; the colour mapping of the base in Bambu's dialog; the longer label lugs in a test print; a real phone. **Not done:** the version stays 1.2.0 (a bump to 1.3.0 is the owner's call); the Kanzlei's answer on the English privacy statement.
 
 **Working notes (rules the agent broke and must keep):** show `git status`, the diff summary and the commit message and wait for the owner's yes before every commit and every push; no `Co-Authored-By` line; one logical change per commit. An effect that reads an object tracks every key it reads, also under a `JSON.stringify` replacer: keep a string in a `$derived` and let the effect read that.
 
