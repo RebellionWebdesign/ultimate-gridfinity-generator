@@ -19,7 +19,7 @@ Source: spec sections 2, 3, 6.2, 7 (incl. 7.3) and 9 (`docs/spec/gridfinity-gene
 | B | Web app (PWA), lids | Built and released by the owner (3 November 2026); deployed on 8 November 2026 at ultimategridfinity.app |
 | C | Bins and baseplates, sliding lid, filler for free space; one feature at a time | In progress: baseplate (C-01 to C-03), bin (C-04 to C-08) and drawer fit with solid filler, split plate and drawer height (C-09 to C-13) built; sliding lid still open |
 | D | SolidCraft plugin | Later, only when the plugin system is mature |
-| E | Bin compartments and dividers, scoop, label tab, custom print bed (all built); snap studs instead of magnets (E-11, in work). Struck: drawer planner (own app), snap connectors for filled plates (solved by the baseplate connector), text on bin walls, colour by height | Released step by step by the owner (15 November 2026) |
+| E | Bin compartments and dividers, scoop, label tab, custom print bed (all built); snap studs instead of magnets (E-11, built). Struck: drawer planner (own app), snap connectors for filled plates (solved by the baseplate connector), text on bin walls, colour by height | Released step by step by the owner (15 November 2026) |
 | F | Desktop app (Tauri or Electron) | Far future, only if everything goes well (owner, 4 November 2026) |
 | G | The MakerWorld script rebuilt from the web app: the OpenSCAD part for MakerWorld is made new on the basis of the app. MakerWorld lets users crowdfund software (owner checked on 4 November 2026; example: the Wall Art Generator) | Far future (owner, 4 November 2026) |
 | H | Tool inserts from a photo | Far future, idea only (owner, 4 November 2026) |
@@ -36,8 +36,24 @@ Next, in this order (owner decides; Phase E only when the owner says so):
 1. **For the owner:** ask the Kanzlei for an English version and whether the changed privacy statement (2.1, sections 3 and 5) is in order (still open). Done on 11 November 2026: the sitemap is submitted in Google Search Console and Bing Webmaster Tools; the new `og-image.png` is in `public/`.
 2. **Small tasks:** the phone layout with group tabs and a check on a real device, then close issue 7; the About modal (the owner decides what it holds).
 3. **Phase C:** the sliding lid, the only part not built.
-4. **Phase E**: only E-11 (snap studs instead of magnets) is left, released by the owner on 15 November 2026. Built: E-07 to E-09 and E-10. Struck: E-01 to E-03 (drawer planner, another app), E-04 (the baseplate connector solves it), E-05 and E-06 (owner, 15 November 2026).
+4. **Phase E**: nothing is left open (E-11 is built, 22 November 2026). Built: E-07 to E-09 and E-10. Struck: E-01 to E-03 (drawer planner, another app), E-04 (the baseplate connector solves it), E-05 and E-06 (owner, 15 November 2026).
 5. **Far future:** phases D, F, G and H.
+
+### State of 22 November 2026, after the work of 15 to 22 November
+
+**Pushed to `main` (up to `6a0f2ea`, version 1.2.0, 442 tests; the owner deploys). The owner tests all of it.**
+- **Snap studs (E-11):** switches "Corner studs" and "Centre stud" in the baseplate and in the bin (`src/geometry/studs.ts`, constants `stud*`); stud 3 to 8 mm exactly, 3 mm tall, tip 0.5 mm round; hole 3.1 to 8.1 mm, 3.2 mm deep, end 0.6 mm round; magnets stay as they are, a stud and a magnet cannot share a place. A size typed in the baseplate (magnet pocket or stud) is carried to the holes of the bins (stud + 0.1 mm, corner pocket + 0.1 mm, centre magnet 1:1), also to bins made later (`editor.carryToBins`).
+- **Scoop wall:** a bin larger than 1 x 1 can have the scoop at the front, back, left or right wall; the label sits at the wall opposite (`scoop_wall`, `scoopWallOf`, `labelWallForScoop`). The label walls no longer say "long" or "short".
+- **Dividers:** shown as a list with the settings of the chosen divider below it; they can run along the depth (`divider_turned`, "Direction: Across / Along").
+- **Label lugs 1 mm, slots 1.1 mm deep (owner, 15 November 2026):** the drawing of 9 November had 0.60; the other clearances stay 0.05 mm (`labelLugLength`, `labelSlotDepth`).
+- **Assembly:** the print bed is drawn; bins settle on a free spot when a bin or the plate changes its size (`settleBins`); the list of bins left the panel (the plate map picks a bin, "Add a bin" sits under it); the lid and label tabs close when the bin has none.
+- **Colours:** the colour fields were squeezed to a line (fixed); a colour change no longer rebuilds the geometry, the set and a bin with its label rebuild once the picker rests; the colours stay with the model that is shown while another part is computed (no flash, right colours in the export); ambient occlusion in the preview (GTAO of three.js, no new dependency).
+- **Export of a set:** laid on one plate (ADR-0008, update of 22 November 2026).
+- **Phone:** the part menu opens upwards over the preview; the preview has at least 350 px so that all six entries show (iPhone 17 Pro, owner, 22 November 2026; checked only in a narrowed desktop browser).
+
+**Not checked:** a set on one plate and one that needs several plates in Bambu Studio; the colour mapping of the base in Bambu's dialog; stud and hole fit in a test print; the longer label lugs in a test print; a real phone. **Not done:** the version stays 1.2.0 (a bump to 1.3.0 is the owner's call); the Kanzlei's answer on the English privacy statement.
+
+**Working notes (rules the agent broke and must keep):** show `git status`, the diff summary and the commit message and wait for the owner's yes before every commit and every push; no `Co-Authored-By` line; one logical change per commit. An effect that reads an object tracks every key it reads, also under a `JSON.stringify` replacer: keep a string in a `$derived` and let the effect read that.
 
 ### State of 15 November 2026, written down before the chat was compressed
 

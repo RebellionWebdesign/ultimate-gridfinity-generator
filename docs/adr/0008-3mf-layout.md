@@ -33,3 +33,13 @@ What the Bambu Studio source shows (v02.08.02.61):
 - In Bambu Studio 02.08.02.61 the notice "invalid config, load geometry data only" still appears; it is harmless and also shown for 3MF files from other tools. The colour dialog then lets the user map colours to filaments.
 - Not verified in a slicer by the agent; the owner re-tests.
 - No Bambu-specific code or text is copied or needed.
+
+## Update of 22 November 2026: a set on one plate, no plates in the file
+
+Read in the current Bambu Studio source (master, `bbs_3mf.cpp`, `Plater.cpp`; read only) after the owner's first test of a set 3MF (one plate per piece; the pieces appeared beside the bed, the base came out black, "laid over the boundary of plate"):
+- The plates of `Metadata/model_settings.config` are applied only when the file carries a loadable project config (`if (load_config) … load_from_3mf_structure`); otherwise Bambu calls `reload_all_objects()` and ignores them. A plain 3MF never gets plates (see Rejected: no project config).
+- For a 3MF that is not Bambu's own, Bambu colours the preview from `m:colorgroup`, opens its dialog that maps the colours to filaments, and centres the whole group of objects around the middle of the bed. A colour that matches no loaded filament ends on filament 1.
+
+Decision: in a set (several pieces in one file) the pieces are laid side by side on the first plate with a gap of 5 mm and a margin of 5 mm, the group in the middle of the plate (`packPieces` in `src/export/tileLayout.ts`). A piece that fills the plate, or what does not fit, goes on a further plate; the plate list in `model_settings.config` stays (harmless, ignored by Bambu), the positions then follow the grid of Bambu's plates and the user presses Arrange. A loose export has one piece per file, in the middle of the bed. The colours stay as written; the user maps them in Bambu's dialog.
+
+Not verified in a slicer by the agent: the owner re-tests a set on one plate and a set that needs more than one.
