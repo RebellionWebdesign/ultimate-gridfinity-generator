@@ -464,19 +464,19 @@
 
   <ParamGroup name="Snap studs" open={false} summary={studSummary}>
     <Switch
-      label="Corner studs"
+      label="Stud holes"
       bind:checked={p.corner_studs}
-      hint="At the places of the corner magnets. Instead of those magnets, not with them."
+      hint="Four holes in every cell, where the baseplate has its corner studs. Not together with corner magnets."
     />
     <Switch
-      label="Centre stud"
+      label="Centre holes"
       bind:checked={p.center_studs}
-      hint="At the place of the centre magnet. Instead of that magnet, not with it."
+      hint="One hole in the middle of every cell, for the centre studs of the baseplate. Not together with the centre magnet."
     />
     {#if p.corner_studs || p.center_studs}
       {@render num("stud_hole_d", "Hole diameter", "mm")}
       <p class="t-caption">
-        A hole 3.2 mm deep in the foot. For a stud of 3 to 8 mm use 3.1 to 8.1 mm; make it larger for a looser fit.
+        Every hole is 3.2 mm deep. For a stud of 3 to 8 mm use 3.1 to 8.1 mm; make it larger for a looser fit.
       </p>
     {/if}
   </ParamGroup>

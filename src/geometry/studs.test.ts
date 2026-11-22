@@ -80,13 +80,33 @@ describe("E-11 snap studs", () => {
     expect((wide.volume - plain.volume) / 4).toBeCloseTo(above, 0);
   });
 
-  it("the bin loses material in the holes", () => {
+  it("the bin has the holes in EVERY cell: four in the corners of each, one in the middle", () => {
     const plain = bin({ units_x: 2, units_y: 2 });
-    const holes = bin({ units_x: 2, units_y: 2, corner_studs: true, stud_hole_d: 5.1 });
-    expect(holes.closed).toBe(true);
-    const lost = plain.volume - holes.volume;
-    expect(lost).toBeGreaterThan(4 * Math.PI * 2.55 ** 2 * 3.0);
-    expect(lost).toBeLessThan(4 * Math.PI * 2.55 ** 2 * 3.2);
+    const corners = bin({
+      units_x: 2,
+      units_y: 2,
+      corner_studs: true,
+      stud_hole_d: 5.1,
+    });
+    const centres = bin({
+      units_x: 2,
+      units_y: 2,
+      center_studs: true,
+      stud_hole_d: 5.1,
+    });
+    expect(corners.closed && centres.closed).toBe(true);
+    const one = Math.PI * 2.55 ** 2;
+    const lost = plain.volume - corners.volume;
+    // 2 x 2 cells with four holes each: 16 holes, each 3.2 mm deep less the rounded end
+    expect(lost).toBeGreaterThan(16 * one * 3.0);
+    expect(lost).toBeLessThan(16 * one * 3.2);
+    // the centre holes: one per cell
+    const lostCentres = plain.volume - centres.volume;
+    expect(lostCentres).toBeGreaterThan(4 * one * 3.0);
+    expect(lostCentres).toBeLessThan(4 * one * 3.2);
+    // one cell: four holes, the same as the corners of a plate cell
+    const single = bin({ corner_studs: true, stud_hole_d: 5.1 });
+    expect(bin({}).volume - single.volume).toBeGreaterThan(4 * one * 3.0);
   });
 
   it("a skeleton plate keeps a pad under a stud", () => {

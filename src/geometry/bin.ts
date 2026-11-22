@@ -379,27 +379,25 @@ const cellPockets = (p: BinParams, i: number, j: number): Pocket[] => {
       }
     }
   }
+  // snap studs (owner, 22 November 2026): a hole for every stud of the baseplate, so in EVERY
+  // cell, four in the corners and one in the middle; otherwise the studs of the plate that
+  // find no hole would be useless
   if (p.corner_studs) {
     for (const sx of [-1, 1]) {
       for (const sy of [-1, 1]) {
-        const outer =
-          (sx < 0 ? i === 0 : i === p.units_x - 1) &&
-          (sy < 0 ? j === 0 : j === p.units_y - 1);
-        if (outer) {
-          pockets.push({
-            x: sx * o,
-            y: sy * o,
-            d: p.stud_hole_d,
-            h: CONSTANTS.studHoleDepth.value,
-          });
-        }
+        pockets.push({
+          x: sx * o,
+          y: sy * o,
+          d: p.stud_hole_d,
+          h: CONSTANTS.studHoleDepth.value,
+        });
       }
     }
   }
-  const corner = (i === 0 || i === p.units_x - 1) && (j === 0 || j === p.units_y - 1);
-  if (p.center_studs && corner) {
+  if (p.center_studs) {
     pockets.push({ x: 0, y: 0, d: p.stud_hole_d, h: CONSTANTS.studHoleDepth.value });
   }
+  const corner = (i === 0 || i === p.units_x - 1) && (j === 0 || j === p.units_y - 1);
   if (p.center_magnet && corner) {
     pockets.push({
       x: 0,
@@ -501,15 +499,21 @@ export const buildBin = (kernel: Kernel, scope: Scope, p: BinParams): BinParts =
       );
     }
   }
-  // holes for snap studs, at the places of the magnets
+  // holes for snap studs: in every cell, at the places of the studs of the baseplate
   if (p.corner_studs || p.center_studs) {
     const hole = buildStudHole(kernel, scope, p.stud_hole_d);
-    if (p.corner_studs) {
-      for (const [x, y] of cornerMagnetPoints(p)) cutters.push(move(hole, x, y, 0));
-    }
-    if (p.center_studs) {
-      for (const [i, j] of cornerCells(p)) {
-        cutters.push(move(hole, cellCentre(i), cellCentre(j), 0));
+    const o = holeOffset();
+    for (let i = 0; i < p.units_x; i++) {
+      for (let j = 0; j < p.units_y; j++) {
+        const [cx, cy] = [cellCentre(i), cellCentre(j)];
+        if (p.corner_studs) {
+          for (const sx of [-1, 1]) {
+            for (const sy of [-1, 1]) {
+              cutters.push(move(hole, cx + sx * o, cy + sy * o, 0));
+            }
+          }
+        }
+        if (p.center_studs) cutters.push(move(hole, cx, cy, 0));
       }
     }
   }

@@ -198,10 +198,10 @@ Generated on 22 November 2026 from the source in `src/`; the static pages (priva
 | T0153 | attribute label | Centre magnet | |
 | T0154 | attribute hint | One pocket in the middle of each corner foot. | |
 | T0155 | attribute label | Foot | |
-| T0156 | attribute label | Corner studs | |
-| T0157 | attribute hint | At the places of the corner magnets. Instead of those magnets, not with them. | |
-| T0158 | attribute label | Centre stud | |
-| T0159 | attribute hint | At the place of the centre magnet. Instead of that magnet, not with it. | |
+| T0156 | attribute label | Stud holes | |
+| T0157 | attribute hint | Four holes in every cell, where the baseplate has its corner studs. Not together with corner magnets. | |
+| T0158 | attribute label | Centre holes | |
+| T0159 | attribute hint | One hole in the middle of every cell, for the centre studs of the baseplate. Not together with the centre magnet. | |
 | T0160 | attribute label | Own colour for the stacking lip | |
 | T0161 | attribute label | Stacking lip | |
 | T0162 | attribute name | Size | |
@@ -262,7 +262,7 @@ Generated on 22 November 2026 from the source in `src/`; the static pages (priva
 | T0217 | text | Shows the label in its place in the bin. Only for looking: it is not part of the bin's file. | |
 | T0218 | text | Saves filament: one cut from below. A rim of the foot stays around each magnet pocket. | |
 | T0219 | text | The floor is raised to {…} mm so that 0.8 mm of material stays above the tallest magnet. | |
-| T0220 | text | A hole 3.2 mm deep in the foot. For a stud of 3 to 8 mm use 3.1 to 8.1 mm; make it larger for a looser fit. | |
+| T0220 | text | Every hole is 3.2 mm deep. For a stud of 3 to 8 mm use 3.1 to 8.1 mm; make it larger for a looser fit. | |
 
 ## src/lib/BinsBar.svelte
 
