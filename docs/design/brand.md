@@ -14,7 +14,7 @@ Calm, precise, quietly pleasant. Between Extrudo (too playful) and SolidCraft (a
 ## 2. Name, logo, app icon
 - Name: Ultimate Gridfinity Generator.
 - Logo mark (approved): a rounded square divided into a 2 × 2 grid, the top-right cell filled with the accent. Stroke in `--text`, fill in `--accent`. Drawn in a 40 × 40 viewBox (stroke 2.5 at 40 px and above, 3 at 24 px). The mark is the only hand-drawn graphic besides the part drawings.
-- PWA icon and favicon: the mark on a transparent background (owner, 2 November 2026). The SVG favicon follows the light or dark scheme (`--text` strokes, `--accent` cell); the PNG icons use mid-tone colours (`#6B6E66` strokes, `#8FAA2A` cell) that read on light and dark launchers. No maskable icon (it needs an opaque background).
+- PWA icon and favicon: the mark on a transparent background (owner, 2 November 2026). The SVG favicon is the owner's own file of 22 November 2026 (`public/icon.svg`, dark strokes `#161715`, lime cell `#C2DB57`, no light or dark variant; before that it followed the scheme with `--text` strokes and an `--accent` cell); the PNG icons use mid-tone colours (`#6B6E66` strokes, `#8FAA2A` cell) that read on light and dark launchers. No maskable icon (it needs an opaque background).
 
 ## 3. Colour tokens
 Light and dark are both complete. The app follows `prefers-color-scheme`; a toggle in the header overrides it (`data-theme="light|dark"` on the root, remembered per browser).
@@ -151,7 +151,7 @@ Examples:
 - Invalid input: "Enter a number between 6.1 and 8.1."
 - Bed check: "This lid does not fit the P2S bed. The lid is 293.5 × 41.5 mm, the bed 256 × 256 mm, also when turned 90°. Set Width to 6 cells or fewer, or pick a larger printer."
 - Worker: "The preview stopped. The geometry worker ran out of memory on this device. Your settings are kept. Turn off Hollow foot or make the lid smaller, then try again."
-- SVG: "logo.svg has no closed shapes. Only outlines can be extruded. Convert strokes to paths in your vector editor, then upload the file again."
+- SVG: "logo.svg has no shapes to extrude. Check that it contains filled shapes or strokes, then upload the file again." (A stroke is widened to a shape, with round joins and flat ends unless the line has round caps; fill and stroke may be set as attributes or in `style`.)
 - No save picker: "This browser saves straight to your Downloads folder; it cannot ask where. Chrome and Edge can."
 
 ## 8. Open points (owner)
