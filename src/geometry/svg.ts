@@ -1,7 +1,8 @@
 // SVG upload: reads filled shapes into closed polygons (contours) that can be extruded,
-// the same job OpenSCAD's `import()` does in the reference script. Strokes are not
-// extruded; a file without any filled shape is reported with a message that says how to
-// fix it (brand.md section 7). The pure parts work without a DOM; `parseSvg` needs
+// the same job OpenSCAD's `import()` does in the reference script. A stroke becomes a shape
+// too: every segment of the line is widened to a polygon, the joins are round (owner,
+// 22 November 2026: his icon is made of strokes). A file without any shape is reported with a
+// message that says how to fix it (brand.md section 7). The pure parts work without a DOM; `parseSvg` needs
 // `DOMParser` and therefore runs on the main thread, not in the worker.
 
 export type Point = [number, number];
@@ -37,6 +38,24 @@ const apply = (m: Matrix, [x, y]: Point): Point => [
 
 const numbers = (text: string): number[] =>
   (text.match(/[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) ?? []).map(Number);
+
+/**
+ * One property of an inline `style` attribute (`fill:none;stroke:red`), lower case, or null.
+ * Editors such as Affinity and Inkscape write fill and fill-rule this way, not as attributes.
+ */
+export const styleValue = (style: string | null, name: string): string | null => {
+  for (const declaration of (style ?? "").split(";")) {
+    const at = declaration.indexOf(":");
+    if (at < 0) continue;
+    if (declaration.slice(0, at).trim().toLowerCase() === name) {
+      return declaration
+        .slice(at + 1)
+        .trim()
+        .toLowerCase();
+    }
+  }
+  return null;
+};
 
 /** Parses an SVG `transform` attribute into one matrix. */
 export const parseTransform = (text: string | null): Matrix => {
@@ -150,16 +169,35 @@ const ARGS: Record<string, number> = {
   Z: 0,
 };
 
+/** A line of the path: its points, and whether it ended with `Z`. */
+export interface Subpath {
+  points: Contour;
+  closed: boolean;
+}
+
 /** SVG path data to closed contours (every subpath is closed, as a fill does). */
-export const pathToContours = (d: string, steps = 16): Contour[] => {
-  const contours: Contour[] = [];
+export const pathToContours = (d: string, steps = 16): Contour[] =>
+  pathToSubpaths(d, steps)
+    .map((sub) => sub.points)
+    .filter((points) => points.length >= 3);
+
+/** SVG path data to its subpaths, open ones as they are (for a stroke). */
+export const pathToSubpaths = (d: string, steps = 16): Subpath[] => {
+  const contours: Subpath[] = [];
   let current: Contour = [];
   let pos: Point = [0, 0];
   let start: Point = [0, 0];
   let lastControl: Point | null = null;
   let lastCommand = "";
-  const finish = () => {
-    if (current.length >= 3) contours.push(current);
+  const finish = (closed = false) => {
+    if (current.length >= 2) {
+      // `Z` back to the first point: the closing point is not repeated
+      const [first, last] = [current[0], current.at(-1)];
+      if (closed && first && last && first[0] === last[0] && first[1] === last[1]) {
+        current.pop();
+      }
+      contours.push({ points: current, closed });
+    }
     current = [];
   };
 
@@ -186,7 +224,7 @@ export const pathToContours = (d: string, steps = 16): Contour[] => {
     }
     const size = ARGS[upper] ?? 0;
     if (upper === "Z") {
-      finish();
+      finish(true);
       pos = start;
       lastCommand = "Z";
       lastControl = null;
@@ -305,6 +343,52 @@ const ellipseContour = (
     return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
   });
 
+/** A circle as a polygon, counter-clockwise. */
+const disc = (cx: number, cy: number, r: number, n = 12): Contour =>
+  Array.from({ length: n }, (_, i): Point => {
+    const a = (2 * Math.PI * i) / n;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  });
+
+/**
+ * The area a stroke covers, as polygons that overlap (fill them with the non-zero rule): a
+ * rectangle over every segment and a disc at every join, so the corners are round; with
+ * `roundCaps` also a disc at both ends of an open line (else the ends are flat).
+ */
+export const strokeContours = (
+  points: Contour,
+  closed: boolean,
+  width: number,
+  roundCaps = false,
+): Contour[] => {
+  const half = width / 2;
+  const out: Contour[] = [];
+  const count = points.length;
+  if (count < 2 || !(half > 0)) return out;
+  const last = closed ? count : count - 1;
+  for (let i = 0; i < last; i++) {
+    const a = points[i] as Point;
+    const b = points[(i + 1) % count] as Point;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 1e-9) continue;
+    const nx = (-(b[1] - a[1]) / len) * half;
+    const ny = ((b[0] - a[0]) / len) * half;
+    out.push([
+      [a[0] + nx, a[1] + ny],
+      [b[0] + nx, b[1] + ny],
+      [b[0] - nx, b[1] - ny],
+      [a[0] - nx, a[1] - ny],
+    ]);
+  }
+  for (let i = 0; i < count; i++) {
+    const end = !closed && (i === 0 || i === count - 1);
+    if (end && !roundCaps) continue;
+    const p = points[i] as Point;
+    out.push(disc(p[0], p[1], half));
+  }
+  return out;
+};
+
 export class SvgError extends Error {}
 
 const attr = (el: Element, name: string): number =>
@@ -320,74 +404,148 @@ export const parseSvg = (text: string, fileName: string): SvgShapes => {
     );
   }
   const shapes: SvgShape[] = [];
-  let strokeOnly = 0;
 
-  const visit = (el: Element, parent: Matrix, inheritedFill: string) => {
+  /** What a child inherits from its parent: the paint. */
+  interface Paint {
+    fill: string;
+    rule: string;
+    stroke: string;
+    width: number;
+    roundCaps: boolean;
+  }
+  const lengthOf = (text: string | null): number | null => {
+    const value = parseFloat(text ?? "");
+    return Number.isFinite(value) ? value : null;
+  };
+  /** A polygon as drawn, counter-clockwise, so overlapping strokes add up under the non-zero rule. */
+  const counterClockwise = (c: Contour): Contour => {
+    let area = 0;
+    c.forEach((p, i) => {
+      const q = c[(i + 1) % c.length] as Point;
+      area += p[0] * q[1] - q[0] * p[1];
+    });
+    return area < 0 ? [...c].reverse() : c;
+  };
+
+  const visit = (el: Element, parent: Matrix, inherited: Paint) => {
     if (
       ["defs", "clipPath", "mask", "symbol", "metadata", "title"].includes(el.localName)
     ) {
       return;
     }
+    const style = el.getAttribute("style");
+    if (styleValue(style, "display") === "none") return;
     const matrix = multiply(parent, parseTransform(el.getAttribute("transform")));
-    const fill = el.getAttribute("fill") ?? inheritedFill;
-    const evenOdd = el.getAttribute("fill-rule") === "evenodd";
-    let contours: Contour[] = [];
+    // a style property wins over the attribute; both are inherited by the children
+    const paint: Paint = {
+      fill: styleValue(style, "fill") ?? el.getAttribute("fill") ?? inherited.fill,
+      rule:
+        styleValue(style, "fill-rule") ??
+        el.getAttribute("fill-rule") ??
+        inherited.rule,
+      stroke:
+        styleValue(style, "stroke") ?? el.getAttribute("stroke") ?? inherited.stroke,
+      width:
+        lengthOf(styleValue(style, "stroke-width")) ??
+        lengthOf(el.getAttribute("stroke-width")) ??
+        inherited.width,
+      roundCaps:
+        (styleValue(style, "stroke-linecap") ??
+          el.getAttribute("stroke-linecap") ??
+          (inherited.roundCaps ? "round" : "butt")) === "round",
+    };
+    let lines: Subpath[] = [];
+    const closedLine = (points: Contour): Subpath[] => [{ points, closed: true }];
     switch (el.localName) {
       case "path":
-        contours = pathToContours(el.getAttribute("d") ?? "");
+        lines = pathToSubpaths(el.getAttribute("d") ?? "");
         break;
       case "rect":
-        contours = [
+        lines = closedLine(
           rectContour(
             attr(el, "x"),
             attr(el, "y"),
             attr(el, "width"),
             attr(el, "height"),
           ),
-        ];
+        );
         break;
       case "circle":
-        contours = [
+        lines = closedLine(
           ellipseContour(attr(el, "cx"), attr(el, "cy"), attr(el, "r"), attr(el, "r")),
-        ];
+        );
         break;
       case "ellipse":
-        contours = [
+        lines = closedLine(
           ellipseContour(
             attr(el, "cx"),
             attr(el, "cy"),
             attr(el, "rx"),
             attr(el, "ry"),
           ),
-        ];
+        );
         break;
-      case "polygon": {
+      case "polygon":
+      case "polyline": {
         const v = numbers(el.getAttribute("points") ?? "");
         const points: Contour = [];
         for (let i = 0; i + 1 < v.length; i += 2)
           points.push([v[i] ?? 0, v[i + 1] ?? 0]);
-        contours = [points];
+        lines = [{ points, closed: el.localName === "polygon" }];
         break;
       }
+      case "line":
+        lines = [
+          {
+            points: [
+              [attr(el, "x1"), attr(el, "y1")],
+              [attr(el, "x2"), attr(el, "y2")],
+            ],
+            closed: false,
+          },
+        ];
+        break;
     }
-    if (contours.length > 0) {
-      if (fill === "none") strokeOnly++;
-      else {
+    // the filled area: every line with three points or more, closed as a fill does
+    const filled = lines.map((l) => l.points).filter((points) => points.length >= 3);
+    if (filled.length > 0 && paint.fill.trim().toLowerCase() !== "none") {
+      shapes.push({
+        contours: filled.map((c) => c.map((pt) => apply(matrix, pt))),
+        evenOdd: paint.rule === "evenodd",
+      });
+    }
+    // the stroke: the lines widened, in the units of the file (the transform scales the width)
+    const stroked = paint.stroke.trim().toLowerCase();
+    if (stroked !== "none" && stroked !== "" && paint.width > 0) {
+      for (const line of lines) {
+        const polygons = strokeContours(
+          line.points,
+          line.closed,
+          paint.width,
+          paint.roundCaps,
+        );
+        if (polygons.length === 0) continue;
         shapes.push({
-          contours: contours.map((c) => c.map((pt) => apply(matrix, pt))),
-          evenOdd,
+          contours: polygons.map((c) =>
+            counterClockwise(c.map((pt) => apply(matrix, pt))),
+          ),
+          evenOdd: false,
         });
       }
     }
-    for (const child of Array.from(el.children)) visit(child, matrix, fill);
+    for (const child of Array.from(el.children)) visit(child, matrix, paint);
   };
-  visit(root, IDENTITY, "black");
+  visit(root, IDENTITY, {
+    fill: "black",
+    rule: "nonzero",
+    stroke: "none",
+    width: 1,
+    roundCaps: false,
+  });
 
   if (shapes.length === 0) {
     throw new SvgError(
-      strokeOnly > 0
-        ? `${fileName} has no closed shapes. Only outlines can be extruded. Convert strokes to paths in your vector editor, then upload the file again.`
-        : `${fileName} has no shapes to extrude. Check that it contains paths, then upload the file again.`,
+      `${fileName} has no shapes to extrude. Check that it contains filled shapes or strokes, then upload the file again.`,
     );
   }
 
